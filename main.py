@@ -1,23 +1,208 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
 
 app = FastAPI(
-    title=" Backend Assignment",
-    version="1.0.0"
+    title="Task API",
+    version="1.0",
+    description="A simple CRUD API for managing tasks"
 )
 
 
-@app.get("/")
-def home():
+# =========================
+# Request Models
+# =========================
+
+class TaskCreate(BaseModel):
+    title: str
+    description: str = ""
+
+
+class TaskUpdate(BaseModel):
+    title: str | None = None
+    completed: bool | None = None
+
+
+# =========================
+# In-memory Database
+# =========================
+
+tasks = [
+    {
+        "id": 1,
+        "title": "Learn FastAPI",
+        "description": "Build first API",
+        "completed": False
+    },
+    {
+        "id": 2,
+        "title": "Learn Docker",
+        "description": "Run application in container",
+        "completed": False
+    },
+    {
+        "id": 3,
+        "title": "Create Project",
+        "description": "Complete backend assignment",
+        "completed": True
+    }
+]
+
+
+# =========================
+# Stage 1: Root & Health
+# =========================
+
+@app.get(
+    "/",
+    summary="API Information",
+    description="Returns basic information about the Task API."
+)
+def root():
     return {
-        "message": "Welcome to my Backend API!",
-        "status": "success"
+        "name": "Task API",
+        "version": "1.0",
+        "endpoints": [
+            "/tasks"
+        ]
     }
 
 
-@app.get("/about")
-def about():
+@app.get(
+    "/health",
+    summary="Health Check",
+    description="Checks whether the API server is running."
+)
+def health():
     return {
-        "name": "Laiba Aslam",
-        "course": "BS Computer Science",
-        "project": " Backend Assignment"
+        "status": "ok"
     }
+
+
+# =========================
+# Stage 2: Read Operations
+# =========================
+
+@app.get(
+    "/tasks",
+    summary="Get all tasks",
+    description="Returns a list of all available tasks."
+)
+def get_tasks():
+    return tasks
+
+
+
+@app.get(
+    "/tasks/{task_id}",
+    summary="Get task by ID",
+    description="Returns a single task using its ID. Returns 404 if task is not found."
+)
+def get_task(task_id: int):
+
+    for task in tasks:
+        if task["id"] == task_id:
+            return task
+
+    raise HTTPException(
+        status_code=404,
+        detail="Task not found"
+    )
+
+
+# =========================
+# Stage 3: Create Operation
+# =========================
+
+@app.post(
+    "/tasks",
+    status_code=201,
+    summary="Create a new task",
+    description="Creates a new task. Title is required and cannot be empty."
+)
+def create_task(task: TaskCreate):
+
+    if task.title.strip() == "":
+        raise HTTPException(
+            status_code=400,
+            detail="Title cannot be empty"
+        )
+
+    new_task = {
+        "id": len(tasks) + 1,
+        "title": task.title,
+        "description": task.description,
+        "completed": False
+    }
+
+    tasks.append(new_task)
+
+    return new_task
+
+
+
+# =========================
+# Stage 4: Update Operation
+# =========================
+
+@app.put(
+    "/tasks/{task_id}",
+    summary="Update a task",
+    description="Updates task title or completion status. Returns 404 if task does not exist."
+)
+def update_task(task_id: int, updated_task: TaskUpdate):
+
+    for task in tasks:
+
+        if task["id"] == task_id:
+
+            if updated_task.title is not None:
+
+                if updated_task.title.strip() == "":
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Title cannot be empty"
+                    )
+
+                task["title"] = updated_task.title
+
+
+            if updated_task.completed is not None:
+                task["completed"] = updated_task.completed
+
+
+            return task
+
+
+    raise HTTPException(
+        status_code=404,
+        detail="Task not found"
+    )
+
+
+
+# =========================
+# Stage 4: Delete Operation
+# =========================
+
+@app.delete(
+    "/tasks/{task_id}",
+    status_code=204,
+    summary="Delete a task",
+    description="Deletes a task from the task list. Returns 404 if task does not exist."
+)
+def delete_task(task_id: int):
+
+    for index, task in enumerate(tasks):
+
+        if task["id"] == task_id:
+
+            tasks.pop(index)
+
+            return
+
+
+    raise HTTPException(
+        status_code=404,
+        detail="Task not found"
+    )
