@@ -1,13 +1,13 @@
-# Task API
+ Task API
 
 A simple CRUD API for managing tasks built using FastAPI.
 
-## Project Description
+ Project Description
 
 This project is a RESTful API that allows users to manage tasks.
 It provides endpoints to create, read, update, and delete tasks.
 
-## Features
+ Features
 
 * Create a new task
 * Get all tasks
@@ -16,80 +16,75 @@ It provides endpoints to create, read, update, and delete tasks.
 * Delete tasks
 * Interactive Swagger API documentation
 
-## Technologies Used
+ Technologies Used
 
 * Python
 * FastAPI
 * Uvicorn
 
-## Project Structure
+ Project Structure
 
-```
+
 Backend-Assignment/
 │
 ├── main.py
 ├── requirements.txt
 ├── README.md
 └── .gitignore
-```
+![Swagger UI](swagger.png)
 
-## Installation
+ Installation
+ 1. Clone Repository
 
-### 1. Clone Repository
 
-```
 git clone <your-github-repository-url>
-```
+ 2. Go to Project Folder
 
-### 2. Go to Project Folder
 
-```
 cd Backend-Assignment
-```
+ 3. Create Virtual Environment
 
-### 3. Create Virtual Environment
 
-```
 python -m venv venv
-```
 
-### 4. Activate Virtual Environment
+
+ 4. Activate Virtual Environment
 
 Windows:
 
-```
+
 venv\Scripts\activate
-```
 
-### 5. Install Dependencies
 
-```
+ 5. Install Dependencies
+
+
 pip install -r requirements.txt
-```
 
-## Run Application
+
+ Run Application
 
 Start FastAPI server:
 
-```
+
 uvicorn main:app --reload
-```
+
 
 Server will run at:
 
-```
-http://127.0.0.1:8000
-```
 
-## API Documentation
+http://127.0.0.1:8000
+
+
+ API Documentation
 
 Swagger UI:
 
-```
-http://127.0.0.1:8000/docs
-```
 
-## API Endpoints
+http://127.0.0.1:8000/docs
+
+
+ API Endpoints
 
 | Method | Endpoint           | Description     |
 | ------ | ------------------ | --------------- |
@@ -100,12 +95,11 @@ http://127.0.0.1:8000/docs
 | PUT    | `/tasks/{task_id}` | Update task     |
 | DELETE | `/tasks/{task_id}` | Delete task     |
 
-## Example Task
+ Example Task
 
-```json
+json
 {
   "id": 1,
   "title": "Learn FastAPI",
   "completed": false
 }
-
