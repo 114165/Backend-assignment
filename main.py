@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+import sqlite3
 
 
 app = FastAPI(
@@ -22,6 +23,24 @@ class TaskUpdate(BaseModel):
     title: str | None = None
     completed: bool | None = None
 
+    # =========================
+# SQLite Database
+# =========================
+
+conn = sqlite3.connect("tasks.db", check_same_thread=False)
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT,
+    completed BOOLEAN NOT NULL
+)
+""")
+
+conn.commit()
+
 
 # =========================
 # In-memory Database
@@ -31,7 +50,7 @@ tasks = [
     {
         "id": 1,
         "title": "Learn FastAPI",
-        "description": "Build first API",
+        "description" : "Build first API",
         "completed": False
     },
     {
@@ -47,6 +66,24 @@ tasks = [
         "completed": True
     }
 ]
+cursor.execute("SELECT COUNT(*) FROM tasks")
+count = cursor.fetchone()[0]
+
+if count == 0:
+    for task in tasks:
+        cursor.execute(
+            """
+            INSERT INTO tasks (title, description, completed)
+            VALUES (?, ?, ?)
+            """,
+            (
+                task["title"],
+                task["description"],
+                task["completed"]
+            )
+        )
+
+    conn.commit()
 
 
 # =========================
