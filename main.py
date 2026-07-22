@@ -126,8 +126,25 @@ def health():
     description="Returns a list of all available tasks."
 )
 def get_tasks():
-    return tasks
 
+    cursor.execute("""
+    SELECT id, title, description, completed
+    FROM tasks
+    """)
+
+    rows = cursor.fetchall()
+
+    tasks = []
+
+    for row in rows:
+        tasks.append({
+            "id": row[0],
+            "title": row[1],
+            "description": row[2],
+            "completed": bool(row[3])
+        })
+
+    return tasks
 
 
 @app.get(
@@ -137,20 +154,33 @@ def get_tasks():
 )
 def get_task(task_id: int):
 
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
-
-    raise HTTPException(
-        status_code=404,
-        detail="Task not found"
+    cursor.execute(
+        """
+        SELECT id, title, description, completed
+        FROM tasks
+        WHERE id = ?
+        """,
+        (task_id,)
     )
 
+    row = cursor.fetchone()
+
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    return {
+        "id": row[0],
+        "title": row[1],
+        "description": row[2],
+        "completed": bool(row[3])
+    }
 
 # =========================
 # Stage 3: Create Operation
 # =========================
-
 @app.post(
     "/tasks",
     status_code=201,
@@ -165,17 +195,28 @@ def create_task(task: TaskCreate):
             detail="Title cannot be empty"
         )
 
-    new_task = {
-        "id": len(tasks) + 1,
+    cursor.execute(
+        """
+        INSERT INTO tasks (title, description, completed)
+        VALUES (?, ?, ?)
+        """,
+        (
+            task.title,
+            task.description,
+            False
+        )
+    )
+
+    conn.commit()
+
+    task_id = cursor.lastrowid
+
+    return {
+        "id": task_id,
         "title": task.title,
         "description": task.description,
         "completed": False
     }
-
-    tasks.append(new_task)
-
-    return new_task
-
 
 
 # =========================
