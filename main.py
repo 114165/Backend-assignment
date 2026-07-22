@@ -230,57 +230,82 @@ def create_task(task: TaskCreate):
 )
 def update_task(task_id: int, updated_task: TaskUpdate):
 
-    for task in tasks:
-
-        if task["id"] == task_id:
-
-            if updated_task.title is not None:
-
-                if updated_task.title.strip() == "":
-                    raise HTTPException(
-                        status_code=400,
-                        detail="Title cannot be empty"
-                    )
-
-                task["title"] = updated_task.title
-
-
-            if updated_task.completed is not None:
-                task["completed"] = updated_task.completed
-
-
-            return task
-
-
-    raise HTTPException(
-        status_code=404,
-        detail="Task not found"
+    cursor.execute(
+        "SELECT id, title, description, completed FROM tasks WHERE id = ?",
+        (task_id,)
     )
 
+    row = cursor.fetchone()
+
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    title = row[1]
+    description = row[2]
+    completed = bool(row[3])
+
+    if updated_task.title is not None:
+        if updated_task.title.strip() == "":
+            raise HTTPException(
+                status_code=400,
+                detail="Title cannot be empty"
+            )
+        title = updated_task.title
+
+    if updated_task.completed is not None:
+        completed = updated_task.completed
+
+    cursor.execute(
+        """
+        UPDATE tasks
+        SET title = ?, completed = ?
+        WHERE id = ?
+        """,
+        (
+            title,
+            completed,
+            task_id
+        )
+    )
+
+    conn.commit()
+
+    return {
+        "id": task_id,
+        "title": title,
+        "description": description,
+        "completed": completed
+    }
 
 
 # =========================
 # Stage 4: Delete Operation
 # =========================
-
 @app.delete(
     "/tasks/{task_id}",
     status_code=204,
     summary="Delete a task",
-    description="Deletes a task from the task list. Returns 404 if task does not exist."
+    description="Deletes a task from the database. Returns 404 if task does not exist."
 )
 def delete_task(task_id: int):
 
-    for index, task in enumerate(tasks):
-
-        if task["id"] == task_id:
-
-            tasks.pop(index)
-
-            return
-
-
-    raise HTTPException(
-        status_code=404,
-        detail="Task not found"
+    cursor.execute(
+        "SELECT id FROM tasks WHERE id = ?",
+        (task_id,)
     )
+
+    if cursor.fetchone() is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    cursor.execute(
+        "DELETE FROM tasks WHERE id = ?",
+        (task_id,)
+    )
+
+    conn.commit()
